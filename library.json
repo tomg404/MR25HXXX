@@ -1,0 +1,24 @@
+{
+  "name": "MR25HXXX",
+  "version": "0.0.1",
+  "description": "A library to communicate with the Everspin MR25HXXX family of SPI MRAM memory.",
+  "keywords": "mram, spi",
+  "repository":
+  {
+    "type": "git",
+    "url": "https://github.com/tomg404/MR25HXXX.git"
+  },
+  "authors":
+  [
+    {
+      "name": "Tom Gaimann",
+      "url": "https://tomgaimann.de",
+      "maintainer": true
+    }
+  ],
+  "license": " BSD-2-Clause",
+  "homepage": "https://github.com/tomg404/MR25HXXX",
+  "dependencies": {},
+  "frameworks": "arduino",
+  "platforms": "*"
+}
