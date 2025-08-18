@@ -193,8 +193,8 @@ template <typename addr_t, addr_t MEMORY_SIZE> class MR25HXXX {
 
 		// update class internal members
 		_protectionMode = getProtectionMode(sr);
-		_isWriteEnabled = (sr.WEL == true);
-		_isStatusRegisterWritable = (sr.SRWD == false);
+		_isWriteEnabled = (sr.WEL == 1);
+		_isStatusRegisterWritable = (sr.SRWD == 0);
 
 		// write status register to chip
 		_beginTransaction();
@@ -202,44 +202,60 @@ template <typename addr_t, addr_t MEMORY_SIZE> class MR25HXXX {
 		SPI.transfer(sr.raw);
 		_endTransaction();
 
-		// reset status bits if needed
-		if (sr.SRWD)
+		if (!_isStatusRegisterWritable)
 			disableWriteStatusRegister();
-		if (!sr.WEL)
+		if (!_isWriteEnabled)
 			disableWrite();
 	}
 
 	/**
-	 * Clears the SRWD (status register write disable) bit. Requires WEL (write
-	 * enable latch) bit to be set!
+	 * Clears the SRWD (status register write disable) bit.
 	 */
 	void enableWriteStatusRegister() {
+		bool oldWelState{_isWriteEnabled};
+
 		if (_isStatusRegisterWritable) // return if already set to zero
 			return;
+		if (!_isWriteEnabled) // necessary to clear SRWD bit
+			enableWrite();
 
+		// get old status register state and clear SRWD bit
 		StatusRegister sr{readStatusRegister()};
 		sr.SRWD = 0;
-
 		_beginTransaction();
-		writeStatusRegister(sr);
+		SPI.transfer(constants::INSTRUCTION_WRSR);
+		SPI.transfer(sr.raw);
 		_endTransaction();
+
+		// restore old WEL state if necessary
+		if (!oldWelState)
+			disableWrite();
 
 		_isStatusRegisterWritable = true;
 	}
 
 	/**
-	 * Sets the SRWD (status register write disable) bit. Requires set WEL bit.
+	 * Sets the SRWD (status register write disable) bit.
 	 */
 	void disableWriteStatusRegister() {
-		if (!_isStatusRegisterWritable) // return if already set
-			return;
+		bool oldWelState{_isWriteEnabled};
 
+		if (_isStatusRegisterWritable) // return if already set to zero
+			return;
+		if (!_isWriteEnabled) // necessary to clear SRWD bit
+			enableWrite();
+
+		// get old status register state and clear SRWD bit
 		StatusRegister sr{readStatusRegister()};
 		sr.SRWD = 1;
-
 		_beginTransaction();
-		writeStatusRegister(sr);
+		SPI.transfer(constants::INSTRUCTION_WRSR);
+		SPI.transfer(sr.raw);
 		_endTransaction();
+
+		// restore old WEL state if necessary
+		if (!oldWelState)
+			disableWrite();
 
 		_isStatusRegisterWritable = false;
 	}
@@ -306,8 +322,6 @@ template <typename addr_t, addr_t MEMORY_SIZE> class MR25HXXX {
 	 * few CPU cycles for write operations.
 	 */
 	void enableWrite() {
-		if (_isWriteEnabled)
-			return;
 		_isWriteEnabled = true;
 		_beginTransaction();
 		SPI.transfer(constants::INSTRUCTION_WREN);
@@ -318,8 +332,6 @@ template <typename addr_t, addr_t MEMORY_SIZE> class MR25HXXX {
 	 * Disable writing operations by unsetting WEL bit in status register.
 	 */
 	void disableWrite() {
-		if (!_isWriteEnabled)
-			return;
 		_isWriteEnabled = false;
 		_beginTransaction();
 		SPI.transfer(constants::INSTRUCTION_WRDI);
