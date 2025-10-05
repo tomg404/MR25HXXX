@@ -6,7 +6,7 @@
   "repository":
   {
     "type": "git",
-    "url": "https://github.com/tomg404/MR25HXXX.git"
+    "url": "https://github.com/7omg/MR25HXXX.git"
   },
   "authors":
   [
@@ -17,7 +17,7 @@
     }
   ],
   "license": " BSD-2-Clause",
-  "homepage": "https://github.com/tomg404/MR25HXXX",
+  "homepage": "https://github.com/7omg/MR25HXXX",
   "dependencies": {},
   "frameworks": "arduino",
   "platforms": "*"
